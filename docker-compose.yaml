@@ -1,5 +1,8 @@
+name: balkan-book-drop
+
 services:
   balkan-book-drop:
+    image: balkan-book-drop:latest
     build:
       context: .
       dockerfile: ./Dockerfile
