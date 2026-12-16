@@ -1893,8 +1893,11 @@ body.dialog-scroll-lock {
   }
 }
 #metadata-dialog .zip-actions {
+  flex-direction: row;
   flex-wrap: wrap;
   button {
+    width: auto;
+    flex: 1 0 auto;
     padding: 0.5rem 0.7rem;
     font-size: t.$font-sm;
   }

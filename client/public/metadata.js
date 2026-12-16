@@ -110,7 +110,7 @@ window.BookDropMetadata = (() => {
       return;
     }
     save.disabled = true;
-    panel.disabled = true;
+    panel.inert = true;
     message.textContent = 'Saving a copy…';
     try {
       const doc = book.doc.cloneNode(true);
@@ -142,7 +142,7 @@ window.BookDropMetadata = (() => {
     } finally {
       if (active === session) {
         save.disabled = false;
-        panel.disabled = false;
+        panel.inert = false;
       }
     }
   };
@@ -159,7 +159,7 @@ window.BookDropMetadata = (() => {
       button.type = 'button';
       button.textContent = edits.has(file) ? 'Metadata edited' : 'Edit metadata';
       button.onclick = () => {
-        panel.disabled = false;
+        panel.inert = false;
         open(file, button);
       };
       row.append(name, button);

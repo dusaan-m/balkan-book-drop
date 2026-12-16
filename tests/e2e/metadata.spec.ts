@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
 import JSZip from 'jszip';
 
@@ -28,6 +29,9 @@ test('edits a copy of an EPUB before sending and preserves its chapters', async 
   await page.getByRole('button', { name: 'Edit metadata' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Title')).toHaveValue('Old & New');
+  const fields = dialog.locator('#metadata-fields');
+  expect(await fields.evaluate((el) => el.scrollHeight > el.clientHeight)).toBeTruthy();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await dialog.getByLabel('Title').fill('Čitanje & <writing>');
   await dialog.getByLabel('Language code').fill('sr');
   await dialog.getByText('Save changes').click();

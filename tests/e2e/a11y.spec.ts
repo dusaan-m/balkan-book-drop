@@ -211,7 +211,8 @@ test.describe('Upload page (desktop)', () => {
   test('heading hierarchy: one h1 and h2 for each card section and dialog', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.locator('h2')).toHaveCount(7);
+    await expect(page.locator('h2')).toHaveCount(8);
+    await expect(page.locator('#metadata-dialog h2')).toHaveText('Edit EPUB metadata');
   });
 });
 
