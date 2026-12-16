@@ -141,15 +141,11 @@ export function createApp(options?: {
       logger.info(
         {
           method: req.method,
-          url: req.url,
+          route: req.route?.path ?? 'unmatched',
           status: res.statusCode,
           ms: Date.now() - start,
-          ua: req.get('user-agent'),
         },
-        '%s %s %d',
-        req.method,
-        req.url,
-        res.statusCode
+        'Request completed'
       );
     });
     next();
