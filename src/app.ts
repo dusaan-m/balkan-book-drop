@@ -26,6 +26,7 @@ const VERSIONED_ASSETS = [
   'theme.js',
   'howto.js',
   'archive.js',
+  'metadata.js',
   'balkandownload.js',
   'upload.js',
   'download.js',
@@ -167,6 +168,11 @@ export function createApp(options?: {
         ? null
         : extractSharedUrl((req.body ?? {}) as { url?: unknown; text?: unknown });
       res.redirect(303, url ? `/?shared_url=${encodeURIComponent(url)}` : '/');
+    });
+  });
+  app.get('/vendor/jszip.min.js', (_req, res) => {
+    res.sendFile(fileURLToPath(import.meta.resolve('jszip/dist/jszip.min.js')), {
+      dotfiles: 'allow',
     });
   });
   app.get('/receive', (req, res, next) => {

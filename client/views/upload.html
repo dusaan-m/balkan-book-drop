@@ -377,6 +377,7 @@
           </div>
           <ul id="file-queue" class="file-queue hidden" aria-label="Selected files"></ul>
 
+          <div id="metadata-list"></div>
           <div class="content-divider" aria-hidden="true"><span>or send a URL</span></div>
 
           <div class="url-section">
@@ -572,6 +573,33 @@
       </form>
     </dialog>
 
+    <dialog id="metadata-dialog" class="zip-dialog" aria-labelledby="metadata-heading">
+      <form class="zip-dialog-panel">
+        <div class="dialog-header">
+          <div class="dialog-header-copy">
+            <h2 class="zip-title" id="metadata-heading">Edit EPUB metadata</h2>
+            <p class="zip-subtitle"></p>
+          </div>
+        </div>
+        <fieldset id="metadata-fields" hidden>
+          <label>Title<input name="title" required pattern=".*\S.*" /></label>
+          <label>Author<input name="creator" /></label>
+          <label>Publisher<input name="publisher" /></label>
+          <label>Language code<input name="language" placeholder="sr, en, de" /></label>
+          <label>Publication date<input name="date" placeholder="YYYY-MM-DD" /></label>
+          <label>Subject<input name="subject" /></label>
+          <label>Description<textarea name="description" rows="4"></textarea></label>
+        </fieldset>
+        <p class="hint" id="metadata-message" role="status"></p>
+        <div class="zip-actions">
+          <button type="button" class="btn-secondary" id="metadata-reset">Reset</button>
+          <button type="button" class="btn-secondary" id="metadata-cancel">Cancel</button>
+          <button type="submit" class="btn-primary zip-confirm-btn" id="metadata-save">
+            Save changes
+          </button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="zip-dialog" class="zip-dialog" aria-labelledby="zip-title">
       <div class="zip-dialog-panel">
         <div class="dialog-header">
@@ -756,6 +784,7 @@
       nonce="NONCE_PLACEHOLDER"
       defer
     ></script>
+    <script src="metadata.js?v=ASSET_HASH_PLACEHOLDER" nonce="NONCE_PLACEHOLDER" defer></script>
     <script src="upload.js?v=ASSET_HASH_PLACEHOLDER" nonce="NONCE_PLACEHOLDER" defer></script>
     <script nonce="NONCE_PLACEHOLDER">
       window.addEventListener('load', function () {

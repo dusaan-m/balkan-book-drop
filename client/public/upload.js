@@ -400,6 +400,7 @@ function updateSubmitState() {
 function setFiles(files) {
   handleFilesId++;
   selectedFiles = files.slice();
+  window.BookDropMetadata.render(files);
   updateSubmitState();
   if (files.length === 0) {
     zoneEmpty.classList.remove('hidden');
@@ -477,6 +478,7 @@ function unlockFileQueue() {
 function resetFormAfterUpload() {
   handleFilesId++;
   selectedFiles = [];
+  window.BookDropMetadata.render([]);
   updateSubmitState();
   zoneEmpty.classList.remove('hidden');
   zoneSelected.classList.add('hidden');
@@ -1380,7 +1382,7 @@ function attemptUpload(formData, onProgress) {
   });
 }
 
-function buildFormData(key, urlVal, file) {
+function buildFormData(key, urlVal, file, edited = false) {
   const formData = new FormData();
   formData.set('key', key);
   if (file) {
@@ -1395,14 +1397,19 @@ function buildFormData(key, urlVal, file) {
       formData.set(name, 'on');
     }
   });
+  if (edited) {
+    formData.delete('fetchmetadata');
+  }
   return formData;
 }
 
 // On Android, cloud-storage files can fail mid-stream; buffering into memory before the retry avoids that.
-async function uploadOneFile(key, urlVal, file, onProgress) {
+async function uploadOneFile(key, urlVal, original, onProgress) {
+  const edited = window.BookDropMetadata.edited(original);
+  const file = edited ?? original;
   let xhr;
   try {
-    xhr = await attemptUpload(buildFormData(key, urlVal, file), onProgress);
+    xhr = await attemptUpload(buildFormData(key, urlVal, file, !!edited), onProgress);
   } catch {
     onProgress(0);
     showStatus('info', 'Retrying\u2026');
@@ -1413,7 +1420,7 @@ async function uploadOneFile(key, urlVal, file, onProgress) {
     } catch {
       throw new Error('read');
     }
-    xhr = await attemptUpload(buildFormData(key, urlVal, retryFile), onProgress);
+    xhr = await attemptUpload(buildFormData(key, urlVal, retryFile, !!edited), onProgress);
   }
   return xhr;
 }
@@ -1424,10 +1431,12 @@ document.getElementById('upload-form').addEventListener('submit', async (e) => {
     return;
   }
   isSending = true;
+  document.getElementById('metadata-list').inert = true;
   try {
     await handleSubmit();
   } finally {
     isSending = false;
+    document.getElementById('metadata-list').inert = false;
     updateSubmitState();
   }
 });
