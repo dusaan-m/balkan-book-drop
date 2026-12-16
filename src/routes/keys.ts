@@ -24,7 +24,7 @@ import {
   SSE_HEARTBEAT_MS,
 } from '../config.js';
 import { logger } from '../logger.js';
-import type { KeyInfo } from '../types.js';
+import type { FileInfo, KeyInfo } from '../types.js';
 import { isValidKey, clientIp, clientNetwork, detectEreader } from '../utils.js';
 import {
   makeRequireKey,
@@ -32,6 +32,37 @@ import {
   makeLimiter,
   requireXhr,
 } from '../middleware.js';
+
+// A reader may probe a book or resume it with overlapping, out-of-order requests.
+// Only count completed responses. The ranges belong to this staged file, not its name.
+const ranges = new WeakMap<FileInfo, [number, number][]>();
+
+function completedDownload(req: express.Request, res: express.Response, file: FileInfo): boolean {
+  if (req.method !== 'GET') {
+    return false;
+  }
+  if (res.statusCode === 200) {
+    return true;
+  }
+  const match = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(String(res.getHeader('Content-Range')));
+  if (res.statusCode !== 206 || !match || Number(match[3]) !== file.size) {
+    return false;
+  }
+  const parts = ranges.get(file) ?? [];
+  parts.push([Number(match[1]), Number(match[2])]);
+  parts.sort((a, b) => a[0] - b[0]);
+  const merged: [number, number][] = [];
+  for (const part of parts) {
+    const last = merged.at(-1);
+    if (last && part[0] <= last[1] + 1) {
+      last[1] = Math.max(part[1], last[1]);
+    } else {
+      merged.push(part);
+    }
+  }
+  ranges.set(file, merged);
+  return merged.length === 1 && merged[0][0] === 0 && merged[0][1] === file.size - 1;
+}
 
 export function makeKeysRouter(
   keys: Map<string, KeyInfo>,
@@ -267,7 +298,11 @@ export function makeKeysRouter(
 
     const absPath = path.resolve(fileEntry.path);
     res.on('finish', () => {
-      if (res.statusCode >= 200 && res.statusCode < 300 && !fileEntry.downloadTimer) {
+      if (
+        !fileEntry.downloadTimer &&
+        info.files.includes(fileEntry) &&
+        completedDownload(req, res, fileEntry)
+      ) {
         fileEntry.downloadTimer = setTimeout(() => {
           logger.info({ key, filename }, 'File deleted after download delay');
           subtractDiskUsage(fileEntry.size);

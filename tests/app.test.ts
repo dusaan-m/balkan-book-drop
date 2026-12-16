@@ -1037,6 +1037,26 @@ describe('GET /:filename — download timer', () => {
     mock.timers.reset();
   });
 
+  it('waits for all bytes across resumed downloads and ignores HEAD and repeated ranges', async () => {
+    const { app, keys, key } = await generateKey();
+    const file = path.join(uploads, 'resume.txt');
+    await fs.writeFile(file, '0123456789');
+    const info = keys.get(key)!;
+    info.files = [
+      { name: 'resume.txt', path: file, size: 10, uploaded: new Date(), downloadTimer: null },
+    ];
+    const url = `/resume.txt?key=${key}`;
+    await request(app).head(url).expect(200);
+    assert.equal(info.files[0].downloadTimer, null);
+    for (const range of ['6-9', '0-2', '1-3', '6-9']) {
+      await request(app).get(url).set('Range', `bytes=${range}`).expect(206);
+      assert.equal(info.files[0].downloadTimer, null);
+    }
+    await request(app).get(url).set('Range', 'bytes=4-5').expect(206);
+    assert.ok(info.files[0].downloadTimer);
+    removeKey(key, keys);
+  });
+
   it('sets downloadTimer on the FileInfo after a successful download', async () => {
     mock.timers.enable({ apis: ['setTimeout'] });
     const agent = 'TestBrowser/1.0';
