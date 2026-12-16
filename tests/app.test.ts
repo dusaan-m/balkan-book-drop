@@ -1,3 +1,4 @@
+import { workspace, uploads } from './appWorkspace.js';
 import { describe, it, before, after, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import supertest from 'supertest';
@@ -8,7 +9,6 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 import JSZip from 'jszip';
-import { fileURLToPath } from 'url';
 import { createApp } from '../src/app.js';
 import {
   MAX_ACTIVE_KEYS,
@@ -23,9 +23,8 @@ import { addDiskUsage, subtractDiskUsage, getDiskUsage, removeKey } from '../src
 import { sanitiseFilename } from '../src/routes/upload.js';
 import type { KeyInfo } from '../src/types.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const STATIC_DIR = path.join(__dirname, '../static');
-const VIEWS_DIR = path.join(__dirname, '../static-views');
+const STATIC_DIR = path.join(workspace, 'static');
+const VIEWS_DIR = path.join(workspace, 'views');
 
 // Every request goes through one server bound to 127.0.0.1, which routes it to the app
 // named in its X-Test-App header. Given an app, supertest would listen on `::` instead,
@@ -58,7 +57,7 @@ const request = (app: Application) => connect(app).set('X-Forwarded-Proto', 'htt
 
 before(async () => {
   await new Promise<void>((resolve) => testServer.listen(0, '127.0.0.1', resolve));
-  await fs.mkdir('uploads', { recursive: true });
+  await fs.mkdir(uploads, { recursive: true });
   await fs.mkdir(STATIC_DIR, { recursive: true });
   await fs.mkdir(VIEWS_DIR, { recursive: true });
   await fs.writeFile(
@@ -74,8 +73,7 @@ before(async () => {
 after(async () => {
   testServer.closeAllConnections();
   await new Promise<void>((resolve) => testServer.close(() => resolve()));
-  await fs.rm('uploads', { recursive: true, force: true });
-  await fs.rm(VIEWS_DIR, { recursive: true, force: true });
+  await fs.rm(workspace, { recursive: true, force: true });
 });
 
 async function generateKey(agent = 'Mozilla/5.0 TestBrowser') {
@@ -90,10 +88,10 @@ async function generateKey(agent = 'Mozilla/5.0 TestBrowser') {
 // deleteFile() doesn't wait for its unlink, so a rejected upload's temp file can outlive the response.
 async function readUploadsOnceCountIs(count: number): Promise<string[]> {
   const deadline = Date.now() + 2000;
-  let files = await fs.readdir('uploads');
+  let files = await fs.readdir(uploads);
   while (files.length !== count && Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, 10));
-    files = await fs.readdir('uploads');
+    files = await fs.readdir(uploads);
   }
   return files;
 }
@@ -774,7 +772,7 @@ describe('GET /', () => {
   it('tells the page the upload size limit', async () => {
     const { app } = createApp({
       staticDir: STATIC_DIR,
-      viewsDir: path.join(__dirname, '../client/views'),
+      viewsDir: path.join(import.meta.dirname, '../client/views'),
     });
     const res = await request(app).get('/').set('User-Agent', 'Mozilla/5.0 Chrome/120');
     assert.strictEqual(res.status, 200);
@@ -908,7 +906,7 @@ describe('GET /:filename', () => {
   it('serves a staged file when key and filename match', async () => {
     const agent = 'TestBrowser/1.0';
     const { app, keys, key } = await generateKey(agent);
-    const tmpFile = path.join('uploads', `test-serve-${Date.now()}.txt`);
+    const tmpFile = path.join(uploads, `test-serve-${Date.now()}.txt`);
     await fs.writeFile(tmpFile, 'ebook content here');
     keys.get(key)!.files = [
       { name: 'mybook.txt', path: tmpFile, size: 0, uploaded: new Date(), downloadTimer: null },
@@ -929,7 +927,7 @@ describe('GET /:filename', () => {
   it('forces a download disposition for image files on non-Kindle agents', async () => {
     const agent = 'Mozilla/5.0 (Linux; Kobo Touch 4.39) AppleWebKit/537.36';
     const { app, keys, key } = await generateKey(agent);
-    const tmpFile = path.join('uploads', `test-serve-img-${Date.now()}.png`);
+    const tmpFile = path.join(uploads, `test-serve-img-${Date.now()}.png`);
     await fs.writeFile(tmpFile, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
     keys.get(key)!.files = [
       { name: 'cover.png', path: tmpFile, size: 8, uploaded: new Date(), downloadTimer: null },
@@ -950,7 +948,7 @@ describe('GET /:filename', () => {
   it('serves a staged file when UPLOAD_DIR is inside a dot-directory', async () => {
     const agent = 'TestBrowser/1.0';
     const { app, keys, key } = await generateKey(agent);
-    const dir = path.join('uploads', '.hidden');
+    const dir = path.join(uploads, '.hidden');
     await fs.mkdir(dir, { recursive: true });
     const tmpFile = path.join(dir, `test-serve-dotdir-${Date.now()}.txt`);
     await fs.writeFile(tmpFile, 'ebook in a dot-directory');
@@ -968,7 +966,7 @@ describe('GET /:filename', () => {
   it('serves a non-ASCII name with a bare attachment so Kobo names it from the URL', async () => {
     const agent = 'Mozilla/5.0 (Linux; Kobo Touch 4.39) AppleWebKit/537.36';
     const { app, keys, key } = await generateKey(agent);
-    const tmpFile = path.join('uploads', `test-serve-cjk-${Date.now()}.epub`);
+    const tmpFile = path.join(uploads, `test-serve-cjk-${Date.now()}.epub`);
     await fs.writeFile(tmpFile, 'chinese ebook');
     keys.get(key)!.files = [
       { name: '三体.epub', path: tmpFile, size: 13, uploaded: new Date(), downloadTimer: null },
@@ -989,7 +987,7 @@ describe('GET /:filename', () => {
   it('serves a staged file whose name contains a percent sign', async () => {
     const agent = 'TestBrowser/1.0';
     const { app, keys, key } = await generateKey(agent);
-    const tmpFile = path.join('uploads', `test-serve-percent-${Date.now()}.txt`);
+    const tmpFile = path.join(uploads, `test-serve-percent-${Date.now()}.txt`);
     await fs.writeFile(tmpFile, 'percent content');
     keys.get(key)!.files = [
       { name: '100% true.txt', path: tmpFile, size: 15, uploaded: new Date(), downloadTimer: null },
@@ -1043,7 +1041,7 @@ describe('GET /:filename — download timer', () => {
     mock.timers.enable({ apis: ['setTimeout'] });
     const agent = 'TestBrowser/1.0';
     const { app, keys, key } = await generateKey(agent);
-    const tmpFile = path.join('uploads', `test-timer-${Date.now()}.txt`);
+    const tmpFile = path.join(uploads, `test-timer-${Date.now()}.txt`);
     await fs.writeFile(tmpFile, 'timer test content');
     const fileEntry = {
       name: 'timer.txt',
@@ -1069,7 +1067,7 @@ describe('GET /:filename — download timer', () => {
     mock.timers.enable({ apis: ['setTimeout'] });
     const agent = 'TestBrowser/1.0';
     const { app, keys, key } = await generateKey(agent);
-    const tmpFile = path.join('uploads', `test-autorm-${Date.now()}.txt`);
+    const tmpFile = path.join(uploads, `test-autorm-${Date.now()}.txt`);
     await fs.writeFile(tmpFile, 'timer test content');
     keys.get(key)!.files = [
       {
@@ -1139,7 +1137,7 @@ describe('POST /upload — unsupported file type', () => {
 describe('POST /upload — temp file cleanup on rejection', () => {
   it('removes the temp file when an empty file is rejected', async () => {
     const { app, key } = await generateKey();
-    const filesBefore = await fs.readdir('uploads');
+    const filesBefore = await fs.readdir(uploads);
 
     const res = await request(app)
       .post('/upload')
@@ -1158,7 +1156,7 @@ describe('POST /upload — temp file cleanup on rejection', () => {
 
   it('does not accumulate temp files across a mix of accepted and rejected uploads', async () => {
     const { app, key } = await generateKey();
-    const filesBefore = await fs.readdir('uploads');
+    const filesBefore = await fs.readdir(uploads);
 
     await request(app)
       .post('/upload')
@@ -1589,7 +1587,7 @@ describe('POST /upload — session ends while the upload is processed', () => {
     );
     const epub = await zip.generateAsync({ type: 'nodebuffer' });
     const diskBefore = getDiskUsage();
-    const filesBefore = await fs.readdir('uploads');
+    const filesBefore = await fs.readdir(uploads);
 
     const res = await request(app)
       .post('/upload')
