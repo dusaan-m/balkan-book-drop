@@ -25,6 +25,17 @@ COPY client ./client
 
 RUN pnpm build
 
+FROM node:26-slim AS prod-deps
+
+# Keep in sync with "packageManager" in package.json.
+COPY --from=ghcr.io/pnpm/pnpm:12.16.1 /opt/pnpm /opt/pnpm
+RUN for bin in pnpm pn pnpx pnx; do ln -s "/opt/pnpm/$bin" "/usr/local/bin/$bin"; done
+
+WORKDIR /usr/src/app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile --prod --ignore-scripts
+
 FROM node:26-slim
 
 WORKDIR /usr/src/app
@@ -40,6 +51,7 @@ ENV PIPX_HOME=/opt/pipx
 ENV PIPX_BIN_DIR=/usr/local/bin
 RUN dpkg --add-architecture i386 && \
     apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
     apt-get install -y --no-install-recommends \
         curl ca-certificates libc6:i386 pipx && \
     curl -fsSL https://github.com/zzet/fp-docker/raw/f2b41fb0af6bb903afd0e429d5487acc62cb9df8/kindlegen_linux_2.6_i386_v2_9.tar.gz -o kindlegen.tar.gz && \
@@ -48,13 +60,11 @@ RUN dpkg --add-architecture i386 && \
     install -m 0755 kindlegen/kindlegen /usr/local/bin/kindlegen && \
     rm -rf kindlegen kindlegen.tar.gz && \
     pipx install pdfCropMargins --pip-args="--only-binary=pymupdf" && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /opt/pipx/shared /var/lib/apt/lists/* \
+        /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
-COPY --from=ghcr.io/pnpm/pnpm:12.16.1 /opt/pnpm /opt/pnpm
-RUN for bin in pnpm pn pnpx pnx; do ln -s "/opt/pnpm/$bin" "/usr/local/bin/$bin"; done
-
-COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile --prod --ignore-scripts
+COPY package.json ./
+COPY --from=prod-deps /usr/src/app/node_modules ./node_modules
 
 COPY --from=builder /build/dist ./dist
 COPY --from=builder /build/client/public ./client/public
