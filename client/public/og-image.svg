@@ -1,39 +1,88 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <!-- Background -->
-  <rect width="1200" height="630" fill="#1c1917"/>
+  <defs>
+    <linearGradient id="ogBg" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#161412"/>
+      <stop offset="100%" stop-color="#0f0e0d"/>
+    </linearGradient>
+    <radialGradient id="ogGlow" cx="50%" cy="32%" r="48%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.26"/>
+      <stop offset="55%" stop-color="#2563eb" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="ogGrid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#2c2824" stroke-width="1" stroke-opacity="0.55"/>
+    </pattern>
+    <linearGradient id="tileBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="48%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="pageLeft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f5f4f0"/>
+    </linearGradient>
+    <linearGradient id="pageRight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+    <filter id="tileShadow" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
 
-  <!-- Subtle grid texture -->
-  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#292524" stroke-width="1"/>
-  </pattern>
-  <rect width="1200" height="630" fill="url(#grid)"/>
+  <!-- Deep warm charcoal background -->
+  <rect width="1200" height="630" fill="url(#ogBg)"/>
+  <!-- Subtle architectural grid -->
+  <rect width="1200" height="630" fill="url(#ogGrid)"/>
+  <!-- Soft cobalt ambient halo -->
+  <rect width="1200" height="630" fill="url(#ogGlow)"/>
 
-  <!-- Accent glow -->
-  <ellipse cx="600" cy="280" rx="420" ry="220" fill="#2563eb" opacity="0.08"/>
+  <!-- Subtle outer frame accent -->
+  <rect x="24" y="24" width="1152" height="582" rx="20" fill="none" stroke="#34302c" stroke-width="1.5" stroke-opacity="0.65"/>
 
-  <!-- Book icon -->
-  <g transform="translate(490, 140)">
-    <!-- Book body -->
-    <rect x="0" y="0" width="76" height="96" rx="6" fill="#2563eb"/>
-    <!-- Spine -->
-    <rect x="0" y="0" width="10" height="96" rx="3" fill="#1d4ed8"/>
-    <!-- Lines -->
-    <rect x="18" y="22" width="44" height="5" rx="2.5" fill="#93c5fd" opacity="0.7"/>
-    <rect x="18" y="36" width="44" height="5" rx="2.5" fill="#93c5fd" opacity="0.5"/>
-    <rect x="18" y="50" width="32" height="5" rx="2.5" fill="#93c5fd" opacity="0.4"/>
-    <!-- Second book (offset) -->
-    <rect x="84" y="8" width="76" height="96" rx="6" fill="#3b82f6" opacity="0.6"/>
-    <rect x="84" y="8" width="10" height="96" rx="3" fill="#2563eb" opacity="0.6"/>
+  <!-- Centered Logo Tile (132x132 at x=534, y=108) -->
+  <g transform="translate(534, 108) scale(0.2578125)" filter="url(#tileShadow)">
+    <rect width="512" height="512" rx="112" fill="url(#tileBg)"/>
+    <rect x="4" y="4" width="504" height="504" rx="108" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="8"/>
+    <path
+      d="M78 242a14 14 0 0 1 14-14c54 0 108 21 164 68 56-47 110-68 164-68a14 14 0 0 1 14 14v146a14 14 0 0 1-14 14c-56 0-108 17-156 51a14 14 0 0 1-16 0c-48-34-100-51-156-51a14 14 0 0 1-14-14V242Z"
+      fill="#1e3a8a"
+      opacity="0.38"
+      transform="translate(0, 14)"
+    />
+    <path
+      d="M96 218c52 0 103 21 153 69v144c-47-32-98-47-153-47a12 12 0 0 1-12-12V230a12 12 0 0 1 12-12Z"
+      fill="url(#pageLeft)"
+    />
+    <path
+      d="M416 218c-52 0-103 21-153 69v144c47-32 98-47 153-47a12 12 0 0 0 12-12V230a12 12 0 0 0-12-12Z"
+      fill="url(#pageRight)"
+    />
+    <path
+      d="M256 80v140"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="32"
+      stroke-linecap="round"
+    />
+    <path
+      d="M198 164l58 58 58-58"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="32"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
   </g>
 
-  <!-- Balkan BookDrop wordmark -->
+  <!-- Wordmark -->
   <text
     x="600"
-    y="336"
-    font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif"
-    font-size="88"
+    y="338"
+    font-family="'Adwaita Sans', 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif"
+    font-size="82"
     font-weight="700"
-    fill="#fafaf9"
+    fill="#f7f6f4"
     text-anchor="middle"
     letter-spacing="-2"
   >Balkan BookDrop</text>
@@ -41,15 +90,26 @@
   <!-- Tagline -->
   <text
     x="600"
-    y="400"
-    font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif"
+    y="404"
+    font-family="'Adwaita Sans', 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif"
     font-size="28"
     font-weight="400"
     fill="#a8a29e"
     text-anchor="middle"
-    letter-spacing="0"
   >Send ebooks to your Kobo, Kindle, or Tolino in seconds</text>
 
-  <!-- Bottom accent line -->
-  <rect x="540" y="440" width="120" height="3" rx="1.5" fill="#2563eb" opacity="0.8"/>
+  <!-- Feature / format pills matching the app's UI language -->
+  <g transform="translate(0, 456)" font-family="'Adwaita Sans', 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="600" text-anchor="middle">
+    <rect x="293" y="0" width="140" height="38" rx="19" fill="#1b1917" stroke="#34302c" stroke-width="1.2"/>
+    <text x="363" y="25" fill="#d6d3d1">EPUB · KEPUB</text>
+
+    <rect x="447" y="0" width="124" height="38" rx="19" fill="#1b1917" stroke="#34302c" stroke-width="1.2"/>
+    <text x="509" y="25" fill="#d6d3d1">MOBI · PDF</text>
+
+    <rect x="585" y="0" width="134" height="38" rx="19" fill="#1b1917" stroke="#34302c" stroke-width="1.2"/>
+    <text x="652" y="25" fill="#d6d3d1">ZIP · RAR · 7Z</text>
+
+    <rect x="733" y="0" width="174" height="38" rx="19" fill="#172554" fill-opacity="0.65" stroke="#2563eb" stroke-opacity="0.7" stroke-width="1.2"/>
+    <text x="820" y="25" fill="#93c5fd">BalkanDownload</text>
+  </g>
 </svg>

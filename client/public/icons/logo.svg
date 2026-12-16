@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="48%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="pageLeft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f5f4f0"/>
+    </linearGradient>
+    <linearGradient id="pageRight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+    <filter id="emblemShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="11" flood-color="#1e3a8a" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded app tile -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="3" y="3" width="506" height="506" rx="109" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="6"/>
+
+  <g filter="url(#emblemShadow)">
+    <!-- Subtle dark-cobalt hardcover binding beneath the open pages -->
+    <path
+      d="M78 242a14 14 0 0 1 14-14c54 0 108 21 164 68 56-47 110-68 164-68a14 14 0 0 1 14 14v146a14 14 0 0 1-14 14c-56 0-108 17-156 51a14 14 0 0 1-16 0c-48-34-100-51-156-51a14 14 0 0 1-14-14V242Z"
+      fill="#1e3a8a"
+      opacity="0.38"
+      transform="translate(0, 14)"
+    />
+
+    <!-- Left Page (warm paper white) -->
+    <path
+      d="M96 218c52 0 103 21 153 69v144c-47-32-98-47-153-47a12 12 0 0 1-12-12V230a12 12 0 0 1 12-12Z"
+      fill="url(#pageLeft)"
+    />
+
+    <!-- Right Page (cool sunlit paper) -->
+    <path
+      d="M416 218c-52 0-103 21-153 69v144c47-32 98-47 153-47a12 12 0 0 0 12-12V230a12 12 0 0 0-12-12Z"
+      fill="url(#pageRight)"
+    />
+
+    <!-- Drop Arrow -->
+    <path
+      d="M256 80v140"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="32"
+      stroke-linecap="round"
+    />
+    <path
+      d="M198 164l58 58 58-58"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="32"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
+</svg>
