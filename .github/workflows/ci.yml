@@ -112,13 +112,14 @@ jobs:
             local expected_script=$1 page asset
             shift
             page=$(get "$@" http://localhost:3001/)
-            grep -q "src=\"$expected_script\"" <<< "$page"
+            grep -oE 'src="[a-z-]+[.]js([?]v=[a-f0-9]+)?"' <<< "$page" | cut -d'"' -f2 | cut -d'?' -f1 | grep -Fx "$expected_script"
             while read -r asset; do
               echo "GET /$asset"
               get -o /dev/null "http://localhost:3001/$asset"
-            done < <(grep -oE '(src|href)="[a-z-]+\.(js|css)"' <<< "$page" | cut -d'"' -f2 | sort -u)
+            done < <(grep -oE '(src|href)="[a-z-]+\.(js|css)([?]v=[a-f0-9]+)?"' <<< "$page" | cut -d'"' -f2 | sort -u)
           }
           check_page upload.js
+          get -o /dev/null http://localhost:3001/vendor/jszip.min.js
           check_page download.js -A 'Mozilla/5.0 (Linux) AppleWebKit/538.1 Kobo Touch'
       - name: Convert real books with the image's kindling
         # The suite skips kindling if it can't find it, so check first that the image has it.
