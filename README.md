@@ -8,8 +8,19 @@ Custom fork of [BookDrop](https://github.com/eitan12345om/book-drop) by [eitan12
 
 1. Open the site in your ereader's browser — it shows a 4-character key and a QR code.
 2. Scan the QR code with your phone to open the upload page with the key pre-filled, or enter the key manually on any computer.
-3. Pick one or more files and click **Upload and send**.
-4. Download links appear on the ereader within seconds.
+3. Pick one or more files. For an EPUB, choose **Edit metadata** to review its details before sending.
+4. Send the files and tap a download link on the e-reader.
+5. Check **Recently sent** on the sender for each file’s download status.
+
+### Edit EPUB details
+
+You can change the title, first author, publisher, language code, publication date, first subject and description. Save changes to prepare a copy in your browser. **Reset** restores the original, and **Cancel** discards only the changes since the last save. Your source file stays untouched. Manual edits skip Google Books for that book and carry through to Kobo or Kindle conversion.
+
+### Check a download
+
+The sender tab remembers the five most recent files for up to an hour, including across refreshes when session storage is available. **Download complete** means the server finished sending the entire file, including any resumed ranges. The e-reader controls saving and library import. A file removed or expired before confirmation shows **Download unconfirmed**.
+
+Each upload gets a random receipt. The sender checks pending receipts together every three seconds while the tab is visible. Checks do not extend the pairing session. The server keeps completed receipt IDs in memory for one hour and drops them on restart.
 
 Supported formats: EPUB, MOBI, AZW3, PDF, CBZ, CBR, HTML, TXT, PNG, JPG. You can also select or drop `.zip`, `.rar`, `.7z`, and `.tar` (`.tar.gz`, `.tgz`, `.tar.bz2`, `.tar.xz`) archives to pick supported ebook files inside them in your browser before uploading.
 
@@ -111,11 +122,11 @@ Copy `.env.example` to `.env` to customise these values.
 ## Docker
 
 ```sh
-docker compose build
+docker compose build --build-arg BOOKDROP_VERSION="$(git rev-parse --short=7 HEAD)"
 docker compose up -d
 ```
 
-The service will be available at `http://localhost:3001` (or whatever PORT you use).
+The build revision appears in both page footers and in the response from `/health`. The service will be available at `http://localhost:3001` (or whatever PORT you use).
 
 Serving plain HTTP (no reverse-proxy TLS)? Set `DISABLE_HSTS=1` — see env vars above.
 
