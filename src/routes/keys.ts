@@ -79,6 +79,42 @@ export function makeKeysRouter(
   const eventsLimiter = makeLimiter(EVENTS_RATE_LIMIT_MAX);
   const downloadLimiter = makeLimiter(DOWNLOAD_RATE_LIMIT_MAX);
 
+  // Retain only the opaque receipt after cleanup, never the book or its pairing key.
+  const completed = new Set<string>();
+  const receiptLimiter = makeLimiter(1200);
+  router.post(
+    '/delivery',
+    requireXhr,
+    receiptLimiter,
+    express.json({ limit: '1kb' }),
+    (req, res) => {
+      const ids: unknown = req.body;
+      if (
+        !Array.isArray(ids) ||
+        ids.length > 5 ||
+        ids.some((id) => typeof id !== 'string' || !/^[a-f0-9]{32}$/.test(id))
+      ) {
+        res.status(400).json({ error: 'Invalid delivery receipts' });
+        return;
+      }
+      const pending = new Set<string>();
+      for (const info of keys.values()) {
+        for (const file of info.files) {
+          if (file.receipt) {
+            pending.add(file.receipt);
+          }
+        }
+      }
+      res
+        .set('Cache-Control', 'no-store')
+        .json(
+          ids.map((id) =>
+            completed.has(id) ? 'downloaded' : pending.has(id) ? 'waiting' : 'unavailable'
+          )
+        );
+    }
+  );
+
   router.post('/generate', requireXhr, generateLimiter, async (req, res) => {
     if (keys.size >= MAX_ACTIVE_KEYS) {
       logger.warn({ activeKeys: keys.size }, 'Key rejected: server busy');
@@ -303,6 +339,11 @@ export function makeKeysRouter(
         info.files.includes(fileEntry) &&
         completedDownload(req, res, fileEntry)
       ) {
+        const receipt = fileEntry.receipt;
+        if (receipt) {
+          completed.add(receipt);
+          setTimeout(() => completed.delete(receipt), 60 * 60_000).unref();
+        }
         fileEntry.downloadTimer = setTimeout(() => {
           logger.info({ key, filename }, 'File deleted after download delay');
           subtractDiskUsage(fileEntry.size);

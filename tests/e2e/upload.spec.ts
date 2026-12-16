@@ -1588,3 +1588,30 @@ test('does not scroll the background page while the BalkanDownload dialog is ope
   await expect(page.locator('body')).not.toHaveClass(/\bdialog-scroll-lock\b/);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(120);
 });
+
+test('sender sees a receipt after a full download, even after refreshing the page', async ({
+  page,
+}) => {
+  const result = await page.request.post('/generate', {
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+  });
+  const { key } = await result.json();
+  await page.goto(`/?key=${key}`);
+  await page
+    .locator('#file-input')
+    .setInputFiles({ name: 'delivery.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+  await page.locator('#submit-btn').click();
+  await expect(page.locator('.delivery-status')).toHaveText('Waiting for download');
+  const url = `/delivery.txt?key=${key}`;
+  await page.request.head(url);
+  await page.request.get(url, { headers: { Range: 'bytes=0-1' } });
+  const check = page.waitForResponse('**/delivery');
+  await page.reload();
+  await check;
+  await page.locator('#history summary').click();
+  await expect(page.locator('.delivery-status')).toHaveText('Waiting for download');
+  await page.request.get(url);
+  await expect(page.locator('.delivery-status')).toHaveText('Download complete', { timeout: 9000 });
+  await page.reload();
+  await expect(page.locator('.delivery-status')).toHaveText('Download complete');
+});

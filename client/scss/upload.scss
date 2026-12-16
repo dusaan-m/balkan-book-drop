@@ -1907,3 +1907,18 @@ body.dialog-scroll-lock {
     grid-template-columns: 1fr;
   }
 }
+
+.history-details {
+  display: grid;
+  min-width: 0;
+  gap: 0.18rem;
+}
+
+.delivery-status {
+  font-size: t.$font-sm;
+  @include m.theme-prop(color, 'text-muted');
+  &[data-state='downloaded'] {
+    @include m.theme-prop(color, 'success-text');
+    font-weight: 600;
+  }
+}

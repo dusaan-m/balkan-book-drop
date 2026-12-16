@@ -372,7 +372,9 @@ describe('POST /upload', () => {
       .attach('file', Buffer.from('hello'), { filename: 'test.txt', contentType: 'text/plain' });
     assert.strictEqual(accepted.status, 200);
     assert.match(accepted.headers['content-type'], /^application\/json/);
+    assert.match(accepted.body.receipt, /^[a-f0-9]{32}$/);
     assert.deepStrictEqual(accepted.body, {
+      receipt: accepted.body.receipt,
       device: 'your device',
       filename: 'test.txt',
       conversionTool: null,
@@ -1029,6 +1031,32 @@ describe('GET /:filename', () => {
     const { app } = createApp({ staticDir: STATIC_DIR });
     const res = await request(app).get('/somefile.epub?key=!!');
     assert.strictEqual(res.status, 404);
+  });
+});
+
+describe('sender delivery receipts', () => {
+  it('distinguishes complete, partial and removed books without exposing receipts to the reader', async () => {
+    const { app, keys, key } = await generateKey('Reader');
+    const post = (url: string) => request(app).post(url).set('X-Requested-With', 'XMLHttpRequest');
+    const ids = [];
+    for (const name of ['one.txt', 'two.txt']) {
+      const result = await post('/upload')
+        .field('key', key)
+        .attach('file', Buffer.from('hello'), name)
+        .expect(200);
+      ids.push(result.body.receipt);
+    }
+    assert.notEqual(ids[0], ids[1]);
+    const reader = await request(app).get(`/status/${key}`).set('User-Agent', 'Reader').expect(200);
+    assert.ok(!reader.text.includes(ids[0]));
+    await request(app).head(`/one.txt?key=${key}`).expect(200);
+    await request(app).get(`/two.txt?key=${key}`).set('Range', 'bytes=0-1').expect(206);
+    await post('/delivery').send(ids).expect(200, ['waiting', 'waiting']);
+    await request(app).get(`/one.txt?key=${key}`).expect(200);
+    await post('/delivery').send(ids).expect(200, ['downloaded', 'waiting']);
+    removeKey(key, keys);
+    await post('/delivery').send(ids).expect(200, ['downloaded', 'unavailable']);
+    await post('/delivery').send([key]).expect(400);
   });
 });
 

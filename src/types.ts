@@ -13,6 +13,7 @@ export interface FileInfo {
   size: number;
   uploaded: Date;
   metadataDiff?: MetadataDiff;
+  receipt?: string;
   downloadTimer: ReturnType<typeof setTimeout> | null;
 }
 

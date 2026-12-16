@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import path from 'path';
 import fs from 'fs';
 import express from 'express';
@@ -443,7 +444,9 @@ export function makeUploadRouter(
           }
 
           addDiskUsage(convertedSize);
+          const receipt = randomBytes(16).toString('hex');
           info.files.push({
+            receipt,
             name: finalName,
             path: convertedPath,
             size: convertedSize,
@@ -467,7 +470,8 @@ export function makeUploadRouter(
           );
           notifySSE(key, info);
 
-          res.json({
+          res.set('Cache-Control', 'no-store').json({
+            receipt,
             device: device ?? 'your device',
             filename: finalName,
             conversionTool,

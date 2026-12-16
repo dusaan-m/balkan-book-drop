@@ -497,29 +497,97 @@ function addToHistory(results) {
   const now = Date.now();
   const newEntries = results
     .filter((r) => r.filename)
-    .map((r) => ({ name: r.filename, sentAt: now }));
+    .map((r) => ({ name: r.filename, sentAt: now, receipt: r.receipt }));
   if (newEntries.length === 0) {
     return;
   }
   const merged = [...newEntries, ...existing].slice(0, HISTORY_MAX);
+  saveHistory(merged);
+  historySection.open = true;
+  scheduleDeliveryCheck();
+}
+
+let memoryHistory;
+function saveHistory(entries) {
+  memoryHistory = entries;
   try {
-    sessionStorage.setItem(HISTORY_KEY, JSON.stringify(merged));
+    sessionStorage.setItem(HISTORY_KEY, JSON.stringify(entries));
   } catch {}
 }
 
 function readHistory() {
   try {
-    const raw = sessionStorage.getItem(HISTORY_KEY);
-    if (!raw) {
-      return [];
-    }
-    const entries = JSON.parse(raw);
+    const entries = memoryHistory ?? JSON.parse(sessionStorage.getItem(HISTORY_KEY) ?? '[]');
     const cutoff = Date.now() - HISTORY_TTL_MS;
     return entries.filter((e) => e.sentAt > cutoff).slice(0, HISTORY_MAX);
   } catch {
     return [];
   }
 }
+
+let deliveryTimer;
+let checkingDelivery = false;
+
+function scheduleDeliveryCheck(delay = 3000) {
+  clearTimeout(deliveryTimer);
+  if (!document.hidden && readHistory().some((e) => e.receipt)) {
+    deliveryTimer = setTimeout(checkDelivery, delay);
+  }
+}
+
+async function checkDelivery() {
+  if (checkingDelivery || document.hidden) {
+    return;
+  }
+  const ids = readHistory()
+    .filter((e) => e.receipt)
+    .map((e) => e.receipt);
+  if (!ids.length) {
+    return;
+  }
+  checkingDelivery = true;
+  let delay = 3000;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch('/delivery', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify(ids),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      throw new Error('Delivery check failed');
+    }
+    const states = await res.json();
+    // A new upload may have arrived while this request was in flight.
+    const entries = readHistory();
+    let changed = false;
+    for (const entry of entries) {
+      const state = states[ids.indexOf(entry.receipt)];
+      if (state === 'downloaded' || state === 'unavailable') {
+        entry.delivery = state;
+        delete entry.receipt;
+        changed = true;
+        if (state === 'downloaded') {
+          showToast(`Download complete · ${entry.name}`);
+        }
+      }
+    }
+    if (changed) {
+      saveHistory(entries);
+      renderHistory();
+    }
+  } catch {
+    // A transient network failure says nothing about whether the book arrived.
+    delay = 15000;
+  } finally {
+    clearTimeout(timeout);
+    checkingDelivery = false;
+    scheduleDeliveryCheck(delay);
+  }
+}
+document.addEventListener('visibilitychange', () => scheduleDeliveryCheck(0));
 
 function relativeTime(sentAt) {
   const mins = Math.floor((Date.now() - sentAt) / 60_000);
@@ -548,7 +616,22 @@ function renderHistory() {
     const timeSpan = document.createElement('span');
     timeSpan.className = 'history-time';
     timeSpan.textContent = relativeTime(entry.sentAt);
-    li.append(nameSpan, timeSpan);
+    const details = document.createElement('div');
+    details.className = 'history-details';
+    details.append(nameSpan);
+    if (entry.receipt || entry.delivery) {
+      const status = document.createElement('span');
+      status.className = 'delivery-status';
+      status.dataset.state = entry.delivery ?? 'waiting';
+      status.textContent =
+        entry.delivery === 'downloaded'
+          ? 'Download complete'
+          : entry.delivery === 'unavailable'
+            ? 'Download unconfirmed'
+            : 'Waiting for download';
+      details.append(status);
+    }
+    li.append(details, timeSpan);
     historyList.appendChild(li);
   });
   historySection.classList.remove('hidden');
@@ -1851,6 +1934,7 @@ wireMutualExclusion();
 
 checkPendingShare();
 renderHistory();
+scheduleDeliveryCheck(0);
 
 (function () {
   const params = new URLSearchParams(location.search);
